@@ -1,0 +1,45 @@
+global:
+  # Platform tools stay off the workers, so stopping a worker only affects the booking service.
+  nodeSelector:
+    node-role.kubernetes.io/control-plane: ""
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+
+configs:
+  params:
+    # Reachable only from this machine: kind binds the port to 127.0.0.1.
+    server.insecure: true
+    # By default Argo CD waits up to 300 seconds between repairs of the same commit.
+    controller.self.heal.backoff.cap.seconds: "5"
+
+server:
+  service:
+    type: NodePort
+    nodePortHttp: 30080
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 256Mi }
+
+controller:
+  resources:
+    requests: { cpu: 100m, memory: 384Mi }
+    limits: { memory: 1Gi }
+
+repoServer:
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+redis:
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 128Mi }
+
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  replicas: 0
