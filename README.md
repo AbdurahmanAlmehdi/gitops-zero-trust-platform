@@ -12,7 +12,7 @@ You need Docker, [kind](https://kind.sigs.k8s.io), kubectl and Helm.
 make up
 ```
 
-This creates a three-node cluster, installs Calico and Argo CD, connects Argo CD to this repository, and checks that network policies are really enforced.
+This creates a three-node cluster, installs Calico and Argo CD, connects Argo CD to this repository, and checks that network policies are really enforced. The first run downloads the images, which can take a while. Later runs reuse them.
 
 Argo CD opens at http://localhost:8080. The username is `admin`, and this prints the password:
 

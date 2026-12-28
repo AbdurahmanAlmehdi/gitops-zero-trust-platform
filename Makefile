@@ -7,13 +7,16 @@ REVISION ?= main
 
 export KUBECONFIG := $(CURDIR)/.kubeconfig
 
-.PHONY: up cluster calico argocd root verify argocd-password down
+.PHONY: up cluster images calico argocd root verify argocd-password down
 
-up: cluster calico argocd root verify ## Build everything from nothing
+up: cluster images calico argocd root verify ## Build everything from nothing
 
 cluster: ## Create the cluster
 	@kind get clusters 2>/dev/null | grep -qx $(CLUSTER) || \
 		kind create cluster --name $(CLUSTER) --image $(NODE_IMAGE) --config platform/kind/cluster.yaml
+
+images: ## Download the images once and load them into the cluster
+	./scripts/load-images.sh $(CLUSTER)
 
 calico: ## Install Calico and wait for the nodes
 	kubectl apply --server-side --force-conflicts -f $(CALICO_URL)/operator-crds.yaml >/dev/null
