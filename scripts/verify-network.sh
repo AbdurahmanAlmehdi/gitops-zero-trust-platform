@@ -34,7 +34,7 @@ kubectl create namespace "$NS" >/dev/null
 kubectl -n "$NS" run server --image="$IMAGE" -- netexec --http-port=8080 >/dev/null
 kubectl -n "$NS" run friend --image="$IMAGE" -- pause >/dev/null
 kubectl -n "$NS" run stranger --image="$IMAGE" -- pause >/dev/null
-kubectl -n "$NS" wait --for=condition=Ready pod --all --timeout=120s >/dev/null
+kubectl -n "$NS" wait --for=condition=Ready pod --all --timeout=10m >/dev/null
 SERVER_IP=$(kubectl -n "$NS" get pod server -o jsonpath='{.status.podIP}')
 
 echo "No policy:"

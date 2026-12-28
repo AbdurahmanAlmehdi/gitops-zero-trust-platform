@@ -20,12 +20,11 @@ calico: ## Install Calico and wait for the nodes
 	kubectl apply --server-side --force-conflicts -f $(CALICO_URL)/tigera-operator.yaml >/dev/null
 	kubectl wait --for=condition=Established crd/installations.operator.tigera.io --timeout=60s
 	kubectl apply -f platform/calico/installation.yaml
-	kubectl wait --for=condition=Ready nodes --all --timeout=300s
+	kubectl wait --for=condition=Ready nodes --all --timeout=20m
 
 argocd: ## Install Argo CD
-	helm upgrade --install argocd \
-		https://github.com/argoproj/argo-helm/releases/download/argo-cd-$(ARGOCD_CHART)/argo-cd-$(ARGOCD_CHART).tgz \
-		--namespace argocd --create-namespace --values platform/argocd/values.yaml --wait --timeout 5m >/dev/null
+	helm upgrade --install argocd oci://ghcr.io/argoproj/argo-helm/argo-cd --version $(ARGOCD_CHART) \
+		--namespace argocd --create-namespace --values platform/argocd/values.yaml --wait --timeout 20m >/dev/null
 
 root: ## Hand the cluster over to Git
 	sed 's|targetRevision: main|targetRevision: $(REVISION)|' platform/argocd/root.yaml | kubectl apply -f -
