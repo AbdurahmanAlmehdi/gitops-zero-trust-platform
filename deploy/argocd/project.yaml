@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: booking
+  namespace: argocd
+spec:
+  description: The protected copy of the booking service
+  sourceRepos:
+    - https://github.com/AbdurahmanAlmehdi/gitops-zero-trust-platform.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: booking-protected
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  orphanedResources:
+    warn: true
