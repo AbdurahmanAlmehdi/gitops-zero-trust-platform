@@ -16,7 +16,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: booking
-          image: gas-booking:v1
+          image: gas-booking:v2
           args: [booking]
           env:
             - { name: CITIZENS_URL, value: "http://citizens" }
@@ -35,8 +35,8 @@ spec:
             preStop:
               sleep: { seconds: 3 }
           resources:
-            requests: { cpu: 25m, memory: 32Mi }
-            limits: { memory: 64Mi }
+            requests: { cpu: 250m, memory: 32Mi }
+            limits: { cpu: 250m, memory: 64Mi }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

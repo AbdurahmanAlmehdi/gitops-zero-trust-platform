@@ -3,14 +3,14 @@ NODE_IMAGE := kindest/node:v1.36.1@sha256:3489c7674813ba5d8b1a9977baea8a6e553784
 CALICO_VERSION := v3.33.1
 CALICO_URL := https://raw.githubusercontent.com/projectcalico/calico/$(CALICO_VERSION)/manifests
 ARGOCD_CHART := 10.20.14
-APP_IMAGE := gas-booking:v1
+APP_IMAGE := gas-booking:v2
 REVISION ?= main
 
 export KUBECONFIG := $(CURDIR)/.kubeconfig
 
-.PHONY: up cluster images calico argocd mirror root plain verify drift network argocd-password down
+.PHONY: up cluster images calico metrics argocd mirror root plain verify drift network rush argocd-password down
 
-up: cluster images calico argocd mirror root plain verify ## Build everything from nothing
+up: cluster images calico metrics argocd mirror root plain verify ## Build everything from nothing
 
 cluster: ## Create the cluster
 	@kind get clusters 2>/dev/null | grep -qx $(CLUSTER) || \
@@ -25,6 +25,10 @@ calico: ## Install Calico and wait for the nodes
 	kubectl wait --for=condition=Established crd/installations.operator.tigera.io --timeout=60s
 	kubectl apply -f platform/calico/installation.yaml
 	kubectl wait --for=condition=Ready nodes --all --timeout=20m
+
+metrics: ## Install metrics-server, which the autoscaler reads
+	kubectl apply -k platform/metrics-server >/dev/null
+	kubectl -n kube-system rollout status deployment/metrics-server --timeout=5m
 
 argocd: ## Install Argo CD
 	helm upgrade --install argocd oci://ghcr.io/argoproj/argo-helm/argo-cd --version $(ARGOCD_CHART) \
@@ -51,6 +55,9 @@ drift: ## Make five kinds of manual change and time how long each takes to be re
 
 network: ## Try every network path in both copies
 	./experiments/network.py $(ARGS)
+
+rush: ## Send a rush of bookings to both copies
+	./experiments/rush.py $(ARGS)
 
 argocd-password: ## Print the Argo CD admin password
 	@kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d && echo

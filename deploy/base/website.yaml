@@ -16,7 +16,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: website
-          image: gas-booking:v1
+          image: gas-booking:v2
           args: [website]
           env:
             - { name: BOOKING_URL, value: "http://booking" }

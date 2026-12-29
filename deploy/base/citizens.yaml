@@ -16,7 +16,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: citizens
-          image: gas-booking:v1
+          image: gas-booking:v2
           args: [citizens]
           ports:
             - containerPort: 8080

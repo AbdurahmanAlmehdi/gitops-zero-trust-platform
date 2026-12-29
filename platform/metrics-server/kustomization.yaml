@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.9.2/components.yaml
+patches:
+  - target: { kind: Deployment, name: metrics-server }
+    patch: |-
+      # kind signs its kubelet certificates itself.
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --kubelet-insecure-tls
+      - op: add
+        path: /spec/template/spec/nodeSelector/node-role.kubernetes.io~1control-plane
+        value: ""
+      - op: add
+        path: /spec/template/spec/tolerations
+        value: [{ key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule }]

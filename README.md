@@ -60,12 +60,20 @@ This tries every path from inside the real pods of both copies, and checks that 
 make network
 ```
 
+## Test a rush
+
+The booking service adds copies when it is busy, from 2 up to 8. This sends the same rush to both copies and counts failed bookings. Booking must be open in both, and the plain copy only changes when you run `make plain` again.
+
+```bash
+make rush
+```
+
 ## Layout
 
 | Folder | Contents |
 |---|---|
 | `app/` | The booking service: website, booking, citizens and notices |
-| `platform/` | The cluster, Calico, Argo CD and the Git copy |
+| `platform/` | The cluster, Calico, metrics-server, Argo CD and the Git copy |
 | `deploy/` | What Argo CD deploys from Git |
 | `scripts/` | Setup and checks |
 | `experiments/` | Measurements |

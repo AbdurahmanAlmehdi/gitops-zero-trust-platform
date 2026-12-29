@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"crypto/pbkdf2"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/json"
@@ -57,11 +59,12 @@ func booking(mux *http.ServeMux) {
 		case status != http.StatusOK:
 			writeError(w, http.StatusBadGateway, "unavailable")
 		default:
-			writeJSON(w, http.StatusCreated, receipt{
-				Reference: reference(request.NationalID),
-				Name:      record.Name,
-				Center:    request.Center,
-			})
+			number, err := reference(r.Context(), request.NationalID)
+			if err != nil {
+				writeError(w, http.StatusServiceUnavailable, "unavailable")
+				return
+			}
+			writeJSON(w, http.StatusCreated, receipt{Reference: number, Name: record.Name, Center: request.Center})
 		}
 	})
 }
@@ -83,8 +86,20 @@ func findCitizen(r *http.Request, citizensURL, id string) (citizen, int, error) 
 	return record, response.StatusCode, json.NewDecoder(response.Body).Decode(&record)
 }
 
+var hashing = make(chan struct{}, 2)
+
 // Derived from the national ID, so repeating a booking returns the same receipt from any copy of the service.
-func reference(id string) string {
-	sum := sha256.Sum256([]byte(id))
-	return fmt.Sprintf("%08d", binary.BigEndian.Uint32(sum[:4])%100_000_000)
+// The hash is slow on purpose: national IDs are easy to guess, so a fast one could be reversed by trying them all.
+func reference(ctx context.Context, id string) (string, error) {
+	select {
+	case hashing <- struct{}{}:
+		defer func() { <-hashing }()
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+	key, err := pbkdf2.Key(sha256.New, id, []byte("gas-booking"), 100_000, 4)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%08d", binary.BigEndian.Uint32(key)%100_000_000), nil
 }

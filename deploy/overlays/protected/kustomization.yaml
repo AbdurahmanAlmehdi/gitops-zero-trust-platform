@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - ../../base
   - network.yaml
+  - autoscaling.yaml
 patches:
   - target: { kind: Service, name: website }
     patch: |-
@@ -14,3 +15,8 @@ patches:
       - op: add
         path: /spec/ports/0/nodePort
         value: 30082
+  # The autoscaler owns the number of booking copies, so Git must not declare one.
+  - target: { kind: Deployment, name: booking }
+    patch: |-
+      - op: remove
+        path: /spec/replicas
