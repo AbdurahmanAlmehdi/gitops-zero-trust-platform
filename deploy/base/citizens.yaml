@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: citizens
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: citizens }
+  template:
+    metadata:
+      labels: { app: citizens }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: citizens
+          image: gas-booking:v1
+          args: [citizens]
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            periodSeconds: 2
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            periodSeconds: 10
+          # Keep serving until traffic has moved to the new pods.
+          lifecycle:
+            preStop:
+              sleep: { seconds: 3 }
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: citizens
+spec:
+  selector: { app: citizens }
+  ports:
+    - port: 80
+      targetPort: 8080

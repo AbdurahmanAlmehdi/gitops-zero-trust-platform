@@ -3,6 +3,7 @@
 set -euo pipefail
 
 CLUSTER=$1
+APP_IMAGE=$2
 IMAGES=$(cat platform/images.txt)
 
 for image in $IMAGES; do
@@ -18,7 +19,7 @@ done
 pids=()
 for node in $(kind get nodes --name "$CLUSTER"); do
   # shellcheck disable=SC2086
-  docker save $IMAGES |
+  docker save $IMAGES "$APP_IMAGE" |
     docker exec --privileged -i "$node" ctr --namespace=k8s.io images import --digests --snapshotter=overlayfs - >/dev/null &
   pids+=($!)
 done

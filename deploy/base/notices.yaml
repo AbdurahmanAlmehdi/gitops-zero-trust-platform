@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notices
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: notices }
+  template:
+    metadata:
+      labels: { app: notices }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: notices
+          image: gas-booking:v1
+          args: [notices]
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            periodSeconds: 2
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            periodSeconds: 10
+          # Keep serving until traffic has moved to the new pods.
+          lifecycle:
+            preStop:
+              sleep: { seconds: 3 }
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notices
+spec:
+  selector: { app: notices }
+  ports:
+    - port: 80
+      targetPort: 8080

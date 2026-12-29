@@ -3,20 +3,22 @@ NODE_IMAGE := kindest/node:v1.36.1@sha256:3489c7674813ba5d8b1a9977baea8a6e553784
 CALICO_VERSION := v3.33.1
 CALICO_URL := https://raw.githubusercontent.com/projectcalico/calico/$(CALICO_VERSION)/manifests
 ARGOCD_CHART := 10.20.14
+APP_IMAGE := gas-booking:v1
 REVISION ?= main
 
 export KUBECONFIG := $(CURDIR)/.kubeconfig
 
-.PHONY: up cluster images calico argocd root verify argocd-password down
+.PHONY: up cluster images calico argocd root plain verify argocd-password down
 
-up: cluster images calico argocd root verify ## Build everything from nothing
+up: cluster images calico argocd root plain verify ## Build everything from nothing
 
 cluster: ## Create the cluster
 	@kind get clusters 2>/dev/null | grep -qx $(CLUSTER) || \
 		kind create cluster --name $(CLUSTER) --image $(NODE_IMAGE) --config platform/kind/cluster.yaml
 
-images: ## Download the images once and load them into the cluster
-	./scripts/load-images.sh $(CLUSTER)
+images: ## Build the booking image, download the others once, and load them all
+	docker build --quiet --provenance=false --tag $(APP_IMAGE) app
+	./scripts/load-images.sh $(CLUSTER) $(APP_IMAGE)
 
 calico: ## Install Calico and wait for the nodes
 	kubectl apply --server-side --force-conflicts -f $(CALICO_URL)/operator-crds.yaml >/dev/null
@@ -30,8 +32,13 @@ argocd: ## Install Argo CD
 		--namespace argocd --create-namespace --values platform/argocd/values.yaml --wait --timeout 20m >/dev/null
 
 root: ## Hand the cluster over to Git
-	sed 's|targetRevision: main|targetRevision: $(REVISION)|' platform/argocd/root.yaml | kubectl apply -f -
+	sed 's|targetRevision: main|targetRevision: $(REVISION)|; s|value: main|value: $(REVISION)|' platform/argocd/root.yaml | kubectl apply -f -
 	kubectl -n argocd wait application/root --for=jsonpath='{.status.sync.status}'=Synced --timeout=120s
+	kubectl -n argocd wait application/booking --for=jsonpath='{.status.health.status}'=Healthy --timeout=5m
+
+plain: ## Deploy the plain copy by hand, once
+	kubectl apply -k deploy/overlays/plain
+	kubectl -n booking-plain wait deployment --all --for=condition=Available --timeout=5m
 
 verify: ## Prove that network policies are enforced
 	./scripts/verify-network.sh
