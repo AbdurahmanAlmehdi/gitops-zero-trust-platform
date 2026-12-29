@@ -111,8 +111,12 @@ def test_paths():
         with concurrent.futures.ThreadPoolExecutor(8) as pool:
             return list(pool.map(run, paths))
     finally:
-        for (namespace, _), pod in sources.items():
-            kubectl("-n", namespace, "delete", "pod", pod, "--ignore-not-found", "--wait=false", check=False)
+        for namespace in pods:
+            names = [pod for (source, _), pod in sources.items() if source == namespace]
+            if names:
+                kubectl("-n", namespace, "delete", "pod", *names, "--ignore-not-found")
+            for service in SERVICES:
+                kubectl("-n", namespace, "rollout", "status", f"deployment/{service}", "--timeout=120s")
 
 
 def test_new_rules():
