@@ -105,6 +105,12 @@ input, select {
   font: inherit;
 }
 
+select {
+  appearance: none;
+  padding-inline-end: 2.75rem;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2310262e' stroke-width='2'/%3E%3C/svg%3E") no-repeat left 1rem center / .75rem;
+}
+
 input { font-size: 1.25rem; letter-spacing: .08em; text-align: start; }
 input[aria-invalid="true"] { border-color: var(--red); }
 
@@ -134,7 +140,7 @@ button:disabled { background: var(--steel); color: var(--steel-dark); cursor: no
 }
 .receipt:focus { outline: none; }
 .receipt h2 { margin-bottom: .5rem; }
-.receipt button { background: none; padding: 0; text-decoration: underline; text-underline-offset: .3em; }
+.receipt button { background: none; padding: .5rem 0; text-decoration: underline; text-underline-offset: .3em; }
 .reference {
   margin: 0 0 1rem;
   text-align: right;

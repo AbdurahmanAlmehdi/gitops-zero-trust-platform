@@ -29,6 +29,10 @@ spec:
           livenessProbe:
             httpGet: { path: /healthz, port: 8080 }
             periodSeconds: 10
+          # Keep serving until traffic has moved to the new pods.
+          lifecycle:
+            preStop:
+              sleep: { seconds: 3 }
           resources:
             requests: { cpu: 25m, memory: 32Mi }
             limits: { memory: 64Mi }
