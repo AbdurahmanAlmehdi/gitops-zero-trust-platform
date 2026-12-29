@@ -43,6 +43,23 @@ make drift
 
 `make drift ARGS=--offline` does the same with GitHub cut off. It needs Python 3.
 
+## Test the network
+
+In the protected copy, everything is blocked except these paths:
+
+| From | To |
+|---|---|
+| Visitors outside the cluster | website |
+| website | booking, notices |
+| booking | citizens |
+| website, booking | cluster DNS |
+
+This tries every path from inside the real pods of both copies, and checks that nobody can add a network rule by hand:
+
+```bash
+make network
+```
+
 ## Layout
 
 | Folder | Contents |

@@ -8,7 +8,7 @@ REVISION ?= main
 
 export KUBECONFIG := $(CURDIR)/.kubeconfig
 
-.PHONY: up cluster images calico argocd mirror root plain verify drift argocd-password down
+.PHONY: up cluster images calico argocd mirror root plain verify drift network argocd-password down
 
 up: cluster images calico argocd mirror root plain verify ## Build everything from nothing
 
@@ -48,6 +48,9 @@ verify: ## Prove that network policies are enforced
 
 drift: ## Make five kinds of manual change and time how long each takes to be reverted
 	./experiments/drift.py $(ARGS)
+
+network: ## Try every network path in both copies
+	./experiments/network.py $(ARGS)
 
 argocd-password: ## Print the Argo CD admin password
 	@kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d && echo
