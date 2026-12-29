@@ -8,9 +8,9 @@ REVISION ?= main
 
 export KUBECONFIG := $(CURDIR)/.kubeconfig
 
-.PHONY: up cluster images calico argocd root plain verify argocd-password down
+.PHONY: up cluster images calico argocd mirror root plain verify drift argocd-password down
 
-up: cluster images calico argocd root plain verify ## Build everything from nothing
+up: cluster images calico argocd mirror root plain verify ## Build everything from nothing
 
 cluster: ## Create the cluster
 	@kind get clusters 2>/dev/null | grep -qx $(CLUSTER) || \
@@ -31,6 +31,10 @@ argocd: ## Install Argo CD
 	helm upgrade --install argocd oci://ghcr.io/argoproj/argo-helm/argo-cd --version $(ARGOCD_CHART) \
 		--namespace argocd --create-namespace --values platform/argocd/values.yaml --wait --timeout 20m >/dev/null
 
+mirror: ## Keep a copy of this repository inside the cluster
+	kubectl apply -f platform/git-mirror/mirror.yaml
+	kubectl -n git-mirror rollout status deployment/git-mirror --timeout=5m
+
 root: ## Hand the cluster over to Git
 	sed 's|targetRevision: main|targetRevision: $(REVISION)|; s|value: main|value: $(REVISION)|' platform/argocd/root.yaml | kubectl apply -f -
 	kubectl -n argocd wait application/root --for=jsonpath='{.status.sync.status}'=Synced --timeout=120s
@@ -42,6 +46,9 @@ plain: ## Deploy the plain copy by hand, once
 
 verify: ## Prove that network policies are enforced
 	./scripts/verify-network.sh
+
+drift: ## Make five kinds of manual change and time how long each takes to be reverted
+	./experiments/drift.py $(ARGS)
 
 argocd-password: ## Print the Argo CD admin password
 	@kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d && echo

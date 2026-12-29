@@ -23,6 +23,8 @@ It also starts the same gas cylinder booking service twice. The service is ficti
 
 Booking starts closed. To open it, set `BOOKING_OPEN=true` in `deploy/base/booking.env` and push to `main`. Argo CD updates the protected copy by itself.
 
+Argo CD reads a copy of this repository kept inside the cluster and refreshed from GitHub every 5 seconds, so it keeps reverting manual changes when GitHub is unreachable.
+
 Argo CD opens at http://localhost:8080. The username is `admin`, and this prints the password:
 
 ```bash
@@ -31,11 +33,22 @@ make argocd-password
 
 To use `kubectl` with this cluster, run `export KUBECONFIG=$PWD/.kubeconfig` first. Remove everything with `make down`.
 
+## Test drift
+
+This makes five kinds of manual change to the protected copy and times how long each takes to be reverted: the number of copies, the image, a memory limit, a deleted Service and an edited network rule.
+
+```bash
+make drift
+```
+
+`make drift ARGS=--offline` does the same with GitHub cut off. It needs Python 3.
+
 ## Layout
 
 | Folder | Contents |
 |---|---|
 | `app/` | The booking service: website, booking, citizens and notices |
-| `platform/` | The cluster, Calico and Argo CD |
+| `platform/` | The cluster, Calico, Argo CD and the Git copy |
 | `deploy/` | What Argo CD deploys from Git |
-| `scripts/` | Checks |
+| `scripts/` | Setup and checks |
+| `experiments/` | Measurements |

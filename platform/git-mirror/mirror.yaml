@@ -1,0 +1,135 @@
+# Argo CD cannot revert changes when it cannot read Git, so it reads this copy instead of GitHub.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: git-mirror
+---
+# Kept on disk, so the copy survives a restart while GitHub is unreachable.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: repository
+  namespace: git-mirror
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 1Gi }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sync
+  namespace: git-mirror
+data:
+  sync.sh: |
+    #!/bin/sh
+    copy=/data/gitops-zero-trust-platform.git
+    until [ -d "$copy" ]; do
+      rm -rf "$copy.new"
+      timeout 120 git clone --quiet --bare "$REPOSITORY" "$copy.new" && mv "$copy.new" "$copy" || sleep 5
+    done
+    while true; do
+      timeout 20 git --git-dir="$copy" fetch --quiet --prune "$REPOSITORY" '+refs/heads/*:refs/heads/*' ||
+        echo "$(date -u +%FT%TZ) GitHub is unreachable, serving the last copy"
+      sleep 5
+    done
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: git-mirror
+  namespace: git-mirror
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: git-mirror }
+  template:
+    metadata:
+      labels: { app: git-mirror }
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: ""
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        fsGroup: 999
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: sync
+          # The Argo CD image is already on the node and includes git.
+          image: quay.io/argoproj/argocd:v3.6.7
+          command: [sh, /scripts/sync.sh]
+          env:
+            - name: REPOSITORY
+              value: https://github.com/AbdurahmanAlmehdi/gitops-zero-trust-platform.git
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: scripts, mountPath: /scripts }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+        - name: serve
+          image: quay.io/argoproj/argocd:v3.6.7
+          command: [git, daemon, --reuseaddr, --export-all, --base-path=/data, /data]
+          ports:
+            - containerPort: 9418
+          readinessProbe:
+            exec:
+              command: [git, ls-remote, --exit-code, "git://localhost/gitops-zero-trust-platform.git", HEAD]
+            periodSeconds: 5
+            timeoutSeconds: 3
+          volumeMounts:
+            - { name: data, mountPath: /data, readOnly: true }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          securityContext: *locked
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: repository }
+        - name: scripts
+          configMap: { name: sync }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: git-mirror
+  namespace: git-mirror
+spec:
+  selector: { app: git-mirror }
+  ports:
+    - port: 9418
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: git-mirror
+  namespace: git-mirror
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: argocd }
+      ports:
+        - port: 9418
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+      ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+    - ports:
+        - port: 443
