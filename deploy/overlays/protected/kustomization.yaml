@@ -4,6 +4,7 @@ namespace: booking-protected
 resources:
   - namespace.yaml
   - ../../base
+  - network.yaml
 patches:
   - target: { kind: Service, name: website }
     patch: |-

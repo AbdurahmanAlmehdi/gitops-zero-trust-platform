@@ -6,7 +6,7 @@ metadata:
 spec:
   project: booking
   source:
-    repoURL: https://github.com/AbdurahmanAlmehdi/gitops-zero-trust-platform.git
+    repoURL: git://git-mirror.git-mirror/gitops-zero-trust-platform.git
     targetRevision: main
     path: deploy/overlays/protected
   destination:

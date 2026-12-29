@@ -8,6 +8,10 @@ global:
       effect: NoSchedule
 
 configs:
+  cm:
+    # Cheap, because Argo CD reads the copy of Git inside the cluster.
+    timeout.reconciliation: 10s
+    timeout.reconciliation.jitter: 0s
   params:
     # Reachable only from this machine: kind binds the port to 127.0.0.1.
     server.insecure: true
