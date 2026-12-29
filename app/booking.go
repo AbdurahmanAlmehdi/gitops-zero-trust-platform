@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
+	"time"
 )
 
 var nationalID = regexp.MustCompile(`^\d{12}$`)
@@ -91,6 +92,9 @@ var hashing = make(chan struct{}, 2)
 // Derived from the national ID, so repeating a booking returns the same receipt from any copy of the service.
 // The hash is slow on purpose: national IDs are easy to guess, so a fast one could be reversed by trying them all.
 func reference(ctx context.Context, id string) (string, error) {
+	// Turn people away early when busy. Otherwise they time out halfway and the work is wasted.
+	ctx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
 	select {
 	case hashing <- struct{}{}:
 		defer func() { <-hashing }()

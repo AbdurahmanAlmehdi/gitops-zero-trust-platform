@@ -44,7 +44,7 @@ def ready_copies(name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rate", type=int, default=60, help="bookings per second, for each copy")
+    parser.add_argument("--rate", type=int, default=50, help="bookings per second, for each copy")
     parser.add_argument("--seconds", type=int, default=90)
     parser.add_argument("--output", help="write one row for every 5 seconds to this CSV file")
     options = parser.parse_args()
@@ -60,7 +60,7 @@ def main():
     first = ready_copies("protected")
     scaled_at = None
     print(f"{'time':>5}  {'plain':<24}{'protected':<24}")
-    with concurrent.futures.ThreadPoolExecutor(options.rate * 12) as pool:
+    with concurrent.futures.ThreadPoolExecutor(options.rate * 10) as pool:
         start = time.monotonic()
 
         def send():
@@ -72,14 +72,15 @@ def main():
         sender = threading.Thread(target=send)
         sender.start()
         # The last bookings may take up to 5 seconds to finish.
-        for elapsed in range(step, options.seconds + 2 * step, step):
-            time.sleep(max(0, start + elapsed - time.monotonic()))
+        for tick in range(step, options.seconds + 2 * step, step):
+            time.sleep(max(0, start + tick - time.monotonic()))
             counts = {name: collections.Counter() for name in SITES}
             while not finished.empty():
                 name, succeeded = finished.get()
                 counts[name][succeeded] += 1
                 totals[name][succeeded] += 1
             copies = {name: ready_copies(name) for name in SITES}
+            elapsed = round(time.monotonic() - start)
             if scaled_at is None and copies["protected"] > first:
                 scaled_at = elapsed
             rows += [(elapsed, name, copies[name], counts[name][True], counts[name][False]) for name in SITES]
