@@ -9,6 +9,14 @@ spec:
     repoURL: https://github.com/AbdurahmanAlmehdi/gitops-zero-trust-platform.git
     targetRevision: main
     path: deploy/argocd
+    # Child applications follow the same revision, so "make up REVISION=<branch>" tests a whole branch.
+    kustomize:
+      patches:
+        - target: { kind: Application }
+          patch: |-
+            - op: replace
+              path: /spec/source/targetRevision
+              value: main
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>حجز أسطوانات الغاز</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-state="loading">
+  <main>
+    <section class="stage">
+      <div class="status" aria-live="polite">
+        <h1 id="headline">جارٍ التحقق من حالة الحجز</h1>
+        <p id="detail"></p>
+      </div>
+      <svg class="burner" viewBox="0 0 420 300" aria-hidden="true">
+        <g class="flames">
+          <path d="M118 176c-13-22 3-36 1-60 17 18 27 40 13 60z"/>
+          <path d="M156 176c-17-32 4-52 1-86 24 26 37 58 18 86z"/>
+          <path d="M200 176c-20-40 5-66 1-108 30 34 46 74 22 108z"/>
+          <path d="M248 176c-17-32 4-52 1-86 24 26 37 58 18 86z"/>
+          <path d="M292 176c-13-22 3-36 1-60 17 18 27 40 13 60z"/>
+        </g>
+        <path class="ring" d="M92 180h238l-16 28H108z"/>
+        <path class="stand" d="M60 172h22v64h258v-64h22v84H60z"/>
+        <path class="pipe" d="M211 256v44"/>
+      </svg>
+    </section>
+
+    <section class="desk">
+      <form id="form" novalidate>
+        <h2>حجز أسطوانة</h2>
+        <label for="national-id">الرقم الوطني</label>
+        <input id="national-id" name="nationalId" inputmode="numeric" autocomplete="off" maxlength="12" dir="ltr"
+               aria-describedby="hint message">
+        <p id="hint" class="hint">12 رقمًا. للتجربة: <bdi dir="ltr">900000000001</bdi></p>
+        <label for="center">مركز التوزيع</label>
+        <select id="center" name="center">
+          <option>طرابلس</option>
+          <option>مصراتة</option>
+          <option>بنغازي</option>
+          <option>سبها</option>
+          <option>الزاوية</option>
+        </select>
+        <p id="message" class="message" role="alert"></p>
+        <button id="submit" disabled>احجز أسطوانة</button>
+      </form>
+
+      <article id="receipt" class="receipt" hidden tabindex="-1">
+        <h2>تم حجز أسطوانة</h2>
+        <p class="reference" dir="ltr" id="reference"></p>
+        <dl>
+          <dt>الاسم</dt><dd id="receipt-name"></dd>
+          <dt>مركز التوزيع</dt><dd id="receipt-center"></dd>
+        </dl>
+        <button id="again" type="button">حجز آخر</button>
+      </article>
+
+      <section class="notices">
+        <h2>قبل الاستلام</h2>
+        <ul id="notices"></ul>
+      </section>
+    </section>
+  </main>
+  <footer>خدمة خيالية لمشروع تخرج. جميع الأسماء والأرقام وهمية.</footer>
+  <script src="app.js"></script>
+</body>
+</html>
