@@ -5,8 +5,9 @@ set -euo pipefail
 CLUSTER=$1
 APP_IMAGE=$2
 IMAGES=$(cat platform/images.txt)
+BUILD_IMAGE=$(awk '/^FROM golang/ { print $2 }' app/Dockerfile)
 
-for image in $IMAGES; do
+for image in $BUILD_IMAGE $IMAGES; do
   for attempt in $(seq 1 20); do
     docker image inspect "$image" >/dev/null 2>&1 && break
     echo "Downloading $image (attempt $attempt)"
@@ -14,6 +15,8 @@ for image in $IMAGES; do
   done
   docker image inspect "$image" >/dev/null
 done
+
+docker build --quiet --provenance=false --tag "$APP_IMAGE" app
 
 # "kind load" fails here because Docker keeps only this machine's version of a multi-platform image.
 pids=()

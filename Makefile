@@ -17,7 +17,6 @@ cluster: ## Create the cluster
 		kind create cluster --name $(CLUSTER) --image $(NODE_IMAGE) --config platform/kind/cluster.yaml
 
 images: ## Build the booking image, download the others once, and load them all
-	docker build --quiet --provenance=false --tag $(APP_IMAGE) app
 	./scripts/load-images.sh $(CLUSTER) $(APP_IMAGE)
 
 calico: ## Install Calico and wait for the nodes
